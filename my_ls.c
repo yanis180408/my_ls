@@ -7,62 +7,6 @@
 #include "my_ls.h"
 
 
-int my_strcmp(const char *s1, const char *s2) {
-    const unsigned char *p1 = (const unsigned char *)s1;
-    const unsigned char *p2 = (const unsigned char *)s2;
-
-    while (*p1 == *p2 && *p1 != '\0') {
-        p1++;
-        p2++;
-    }
-    return (*p1 > *p2) - (*p1 < *p2);
-}
-
-int my_strlen(char *str){
-  int i = 0;
-  for (i = 0; str[i] != '\0'; i++){}
-  return i; 
-}
-
-char *my_strcpy(char *dest, const char *src) {
-    int i = 0;
-    while (src[i] != '\0') {
-        dest[i] = src[i];
-        i++;
-    }
-    dest[i] = '\0';
-    return dest;
-} 
-
-// One directory entry: its name and its last modification time
-typedef struct s_file {
-    char *name;
-    struct timespec mtime;
-} t_file;
-
-int compare(const t_file *a, const t_file *b, int by_time){ //compares first file with next file
-    if (by_time) {
-        if (a->mtime.tv_sec != b->mtime.tv_sec)             // compare seconds first
-            return (a->mtime.tv_sec > b->mtime.tv_sec) ? -1 : 1;    //if time of file a is > than time of file b then return -1 else return 1
-        if (a->mtime.tv_nsec != b->mtime.tv_nsec)           // then nanoseconds
-            return (a->mtime.tv_nsec > b->mtime.tv_nsec) ? -1 : 1; 
-    }
-    return my_strcmp(a->name, b->name);                        // same time (or no -t): sort by name
-}
-
-// Simple insertion sort on the array of entries
-void sort_files(t_file *files, int count, int by_time){
-    for (int i = 1; i < count; i++) {
-        t_file key = files[i];                              // element to insert
-        int j = i - 1;
-        while (j >= 0 && compare(&files[j], &key, by_time) > 0) {
-            files[j + 1] = files[j];                        // shift bigger elements to the right
-            j--;
-        }
-        files[j + 1] = key;                                 // put the element at its place
-    }
-}
-
 int main(int argc, char **argv){
     int show_all = 0;                                       // 1 if -a was given
     int by_time = 0;                                        // 1 if -t was given

@@ -1,6 +1,7 @@
-#ifndef my_ls.h
-#define my_ls.h
+#ifndef my_ls_h
+#define my_ls_h
 
+#include <time.h>
 int my_strcmp(const char *s1, const char *s2);
 
 int my_strlen(char *str);
