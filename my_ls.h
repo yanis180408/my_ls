@@ -17,6 +17,8 @@ int compare(const t_file *a, const t_file *b, int by_time);
 
 void sort_files(t_file *files, int count, int by_time);
 
+int list_dir(char *path, int show_all, int by_time);
+
 int main(int argc, char **argv);
 
 #endif

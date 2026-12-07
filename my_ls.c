@@ -2,91 +2,96 @@
 #include <stdlib.h>
 #include <dirent.h>
 #include <sys/stat.h>
-#define GRN   "\x1B[32;1m"      //light green
-#define RESET "\x1B[0m"         //back to the default color
 #include "my_ls.h"
-
 
 int main(int argc, char **argv){
     int show_all = 0;                                       // 1 if -a was given
     int by_time = 0;                                        // 1 if -t was given
-    int status = 0;                                         // 0 = ok, 1 = an error happened
+    int status = 0; 
+    int number_of_paths = 0;  
+    int number_directory = 0;
+    int number_files = 0;                                      // 0 = ok, 1 = an error happened
+    char **paths = malloc(argc * sizeof(char *));
 
     // ---- 1. Parse the options once ----
-    for (int i = 1; i < argc; i++) {
-        if (argv[i][0] != '-' || argv[i][1] == '\0')        // not an option, ignore it
-            continue;  
-        for (int j = 1; argv[i][j] != '\0'; j++) {          // walk through grouped flags: -at = -a + -t
-            if (argv[i][j] == 'a')
-                show_all = 1;
-            else if (argv[i][j] == 't')
-                by_time = 1;
-            else {
-                fprintf(stderr, "Unknown option: -%c\n", argv[i][j]); //fprint is same as printf but for files
-                return 1;
-            }
-        }
-    }
-
-    // ---- 2. Open the current directory ----
-    DIR *dp = opendir(".");
-    if (!dp) {
-        perror("Error opening directory");                  // perror prints our message + the system error
+    if(!paths){
         return 1;
     }
 
-    t_file *files = NULL;                              // dynamic array of entries
-    int count = 0;
-    int capacity = 0;
-    struct dirent *entry;
-
-    // ---- 3. Read every entry and store it ----
-    while ((entry = readdir(dp)) != NULL) {
-        if (!show_all && entry->d_name[0] == '.'){           // hidden files (and . ..) only with -a
+    for (int i = 1; i < argc; i++) {
+        if (argv[i][0] != '-' || argv[i][1] == '\0'){        // not an option, ignore it
+            paths[number_of_paths++] = argv[i];
             continue;
         }
-
-        if (count == capacity) {                            // array full: grow it
-            capacity = (capacity == 0) ? 16 : capacity * 2;
-            t_file *tmp = realloc(files, capacity * sizeof(t_file));
-            if (!tmp) {
-                perror("realloc failed");
-                status = 1;                                 // stop reading, cleanup happens below
-                break;
+        else{
+            for (int j = 1; argv[i][j] != '\0'; j++) {          // walk through grouped flags: -at = -a + -t
+                if (argv[i][j] == 'a')
+                    show_all = 1;
+                else if (argv[i][j] == 't')
+                    by_time = 1;
+                else {
+                    printf("Unknown option: -%c\n", argv[i][j]);
+                    free(paths);
+                    return 1;
+                }
             }
-            files = tmp;
+        }
+    }
+    // ---- 2. Open the current directory ----
+    if (number_of_paths == 0){
+        paths[number_of_paths++] = ".";
+    }
+
+    t_file *files = malloc(number_of_paths * sizeof(t_file));   
+    t_file *dirs = malloc(number_of_paths * sizeof(t_file));
+
+        if(!files || !dirs){
+            free(files);
+            free(dirs);
+            free(paths);
+            return 1;
         }
 
+    for(int u = 0; u < number_of_paths; u++){
         struct stat sb;
-        if (lstat(entry->d_name, &sb) == -1) {              // get the file's stats (does not follow symlinks)
-            perror("lstat failed");
+        if(stat(paths[u], &sb) == -1){
+            printf("cannot access path\n");
             status = 1;
-            break;
+            continue;
+        }
+        if((sb.st_mode & 0170000) == 040000){
+            dirs[number_directory].name = paths[u];
+            dirs[number_directory].mtime = sb.st_mtim;
+            number_directory++; 
         }
 
-        files[count].name = malloc(my_strlen(entry->d_name) + 1);
-        if (!files[count].name) {
-            perror("malloc failed");
-            status = 1;
-            break;
+        else{
+            files[number_files].name = paths[u];
+            files[number_files].mtime = sb.st_mtim;
+            number_files++;
         }
-        my_strcpy(files[count].name, entry->d_name);           // copy: entry is overwritten by the next readdir
-        files[count].mtime = sb.st_mtim;                    // last modification time (sec + nsec)
-        count++;
-    }
-    closedir(dp);
-
-    // ---- 4. Sort and print (only if everything went fine) ----
-    if (status == 0) {
-        sort_files(files, count, by_time);                  // alphabetical, or by mtime with -t
-        for (int i = 0; i < count; i++)
-            printf(GRN "%s" RESET "\n", files[i].name);                  // one name per line in green
     }
 
-    // ---- 5. Single cleanup, used by both the success and error paths ----
-    for (int i = 0; i < count; i++)
-        free(files[i].name);
-    free(files);                                            // free(NULL) is safe if nothing was stored
+    // ---- 3. Sort and print (only if everything went fine) ----
+    sort_files(files, number_files, by_time);                  // alphabetical, or by mtime with -t
+    sort_files(dirs, number_directory, by_time);
+    for (int i = 0; i < number_files; i++)
+        printf("%s\n", files[i].name);                
+    for (int i = 0; i < number_directory; i++){
+        if(number_files > 0 || i > 0){
+            printf("\n");
+        }
 
+        if(number_of_paths > 1){
+            printf("%s:\n", dirs[i].name);
+        }
+
+        if (list_dir(dirs[i].name, show_all, by_time) != 0){
+            status = 1;
+        }
+    }
+    free(files);
+    free(dirs);
+    free(paths);
     return status;
 }

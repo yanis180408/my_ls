@@ -1,5 +1,5 @@
 NAME = my_ls
-SRC = my_ls.c helpers.c compare.c sort_files.c
+SRC = my_ls.c helpers.c compare.c sort_files.c list_directory.c
 OBJ = $(SRC:.c=.o)
 CC = gcc
 CFLAGS = -Wall -Wextra -Werror -g3 -fsanitize=address
