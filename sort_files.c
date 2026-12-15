@@ -2,8 +2,6 @@
 #include <stdlib.h>
 #include <dirent.h>
 #include <sys/stat.h>
-#define GRN   "\x1B[32;1m"      //light green
-#define RESET "\x1B[0m"         //back to the default color
 #include "my_ls.h"
 
 // Simple insertion sort on the array of entries

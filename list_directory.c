@@ -20,12 +20,12 @@ int list_dir(char *path, int show_all, int by_time){
             continue;
         }
 
-        if (count == capacity) {                            // array full: grow it
+        if (count == capacity) {
             int capacatity_second = (capacity == 0) ? 16 : capacity * 2;
             t_file *tmp = malloc(capacatity_second * sizeof(t_file));
             if (!tmp) {
                 printf("malloc failed\n");
-                status = 1;                                 // stop reading, cleanup happens below
+                status = 1;                                 
                 break;
             }
             for(int k = 0; k < count; k++){
@@ -44,7 +44,7 @@ int list_dir(char *path, int show_all, int by_time){
         full[len_path] = '/';
         my_strcpy(full + len_path + 1, entry->d_name); 
         
-        if (lstat(full, &sb) == -1) {              // get the file's stats (does not follow symlinks)
+        if (lstat(full, &sb) == -1) {              // get the file's stats
             printf("lstat failed\n");
             status = 1;
             break;
@@ -56,8 +56,8 @@ int list_dir(char *path, int show_all, int by_time){
             status = 1;
             break;
         }
-        my_strcpy(files[count].name, entry->d_name);           // copy: entry is overwritten by the next readdir
-        files[count].mtime = sb.st_mtim;                    // last modification time (sec + nsec)
+        my_strcpy(files[count].name, entry->d_name);
+        files[count].mtime = sb.st_mtim;
         count++;
     }
     sort_files(files, count, by_time);
